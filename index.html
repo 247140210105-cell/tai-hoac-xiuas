@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Spiral Text Vortex</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #050208;
+    overflow: hidden;
+  }
+  #wrap {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #controls {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: rgba(20,5,25,0.6);
+    padding: 8px 14px;
+    border-radius: 30px;
+    backdrop-filter: blur(6px);
+    font-family: -apple-system, sans-serif;
+  }
+  #controls input[type="text"] {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,100,200,0.4);
+    color: #ffd6ec;
+    padding: 6px 10px;
+    border-radius: 16px;
+    font-size: 13px;
+    outline: none;
+    width: 140px;
+  }
+  #controls button {
+    background: linear-gradient(135deg,#ff2d95,#7b2fff);
+    border: none;
+    color: white;
+    padding: 6px 14px;
+    border-radius: 16px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+</div>
+<div id="controls">
+  <input id="phrase" type="text" value="aaaaaaaaaaaaaa" maxlength="30">
+  <button id="apply">Update</button>
+  <button id="fullscreen" type="button">Full screen</button>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H, cx, cy;
+
+function resize() {
+  W = canvas.width = canvas.clientWidth * devicePixelRatio;
+  H = canvas.height = canvas.clientHeight * devicePixelRatio;
+  cx = W / 2;
+  cy = H / 2;
+}
+window.addEventListener('resize', resize);
+resize();
+
+let phraseText = "aaaaaaaaaaaaaa";
+document.getElementById('apply').addEventListener('click', () => {
+  const v = document.getElementById('phrase').value.trim();
+  if (v) phraseText = v;
+});
+
+document.getElementById('fullscreen').addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen();
+  } else {
+    document.exitFullscreen();
+  }
+});
+
+function buildTrack(phrase, repeats) {
+  return (phrase + " ").repeat(repeats);
+}
+
+let t = 0;
+
+function draw() {
+  t += 1;
+
+  // fading trail background (dark navy, matches screenshot)
+  ctx.fillStyle = 'rgba(6,6,20,0.22)';
+  ctx.fillRect(0, 0, W, H);
+
+  const baseFont = Math.max(15, Math.min(W, H) * 0.045);
+
+  // ---------- Spiral core ----------
+  const track = buildTrack(phraseText, 34);
+  const maxRadius = Math.min(W, H) * 0.79;
+  const rays = 30;
+  const totalChars = track.length;
+  const charsPerRay = Math.ceil(totalChars / rays);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.font = `${baseFont}px 'Courier New', monospace`;
+  ctx.textBaseline = 'middle';
+
+  for (let i = 0; i < totalChars; i++) {
+    const ray = Math.floor(i / charsPerRay) % rays;
+    const rayProgress = (i % charsPerRay) / charsPerRay;
+    const depth = ((rayProgress - t * 0.012) % 1 + 1) % 1;
+    const angle = ray / rays * Math.PI * 2 - t * 0.045;
+    const radius = maxRadius * (0.04 + Math.pow(depth, 0.75) * 0.96);
+
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+
+    const jitter = 0.5;
+    const jx = (Math.random() - 0.5) * jitter;
+    const jy = (Math.random() - 0.5) * jitter;
+
+    const pink = 'rgba(255, 75, 175, 0.9)';
+
+    ctx.save();
+    ctx.translate(x + jx, y + jy);
+    ctx.rotate(angle + Math.PI / 2);
+    ctx.shadowColor = pink;
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = pink;
+    ctx.fillText(track[i], 0, 0);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+</body>
+</html>
